@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<!-- BOOTSTRAP: data-bs-theme="dark" switches Bootstrap's built-in colors to dark mode -->
+<html lang="en" data-bs-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Heardle</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+
+<!-- BOOTSTRAP: this one line loads Bootstrap's CSS file. It gives you ready-made class names
+     (btn, card, d-flex, mb-3...) that you add to your HTML elements. It must come BEFORE your
+     own <style> so your tweaks can override it. -->
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+<style>
+  /* ---------- Your original colors (unchanged) ---------- */
+  :root {
+    --bg: #0a0a0f;
+    --surface: #13131a;
+    --surface2: #1c1c26;
+    --border: rgba(255,255,255,0.08);
+    --border-hover: rgba(255,255,255,0.16);
+    --text: #f0f0f5;
+    --muted: #6b6b80;
+    --accent: #7c6af7;
+    --accent-dim: rgba(124,106,247,0.15);
+    --accent-glow: rgba(124,106,247,0.3);
+    --success: #3ecf8e;
+    --success-dim: rgba(62,207,142,0.12);
+    --danger: #f06060;
+    --danger-dim: rgba(240,96,96,0.12);
+  }
+
+  /* ---------- BOOTSTRAP THEME: point Bootstrap's color variables at YOUR colors ----------
+     Every Bootstrap color is a variable starting with --bs-. Change the value here and every
+     Bootstrap component that uses it changes too. */
+  [data-bs-theme="dark"] {
+    --bs-body-bg: var(--bg);
+    --bs-body-color: var(--text);
+    --bs-body-font-family: 'DM Sans', sans-serif;
+    --bs-secondary-color: var(--muted);   /* used by .text-body-secondary */
+    --bs-secondary-bg: var(--surface);    /* used by .bg-body-secondary */
+    --bs-tertiary-bg: var(--surface2);
+    --bs-border-color: var(--border);
+    --bs-primary: var(--accent);
+    --bs-primary-rgb: 124,106,247;        /* used by .text-primary and the spinner */
+    --bs-link-color-rgb: 124,106,247;
+    --bs-link-hover-color-rgb: 154,140,255;
+  }
+
+  /* Per-component tweaks. Each Bootstrap component has its own variables (--bs-btn-..., --bs-card-...) */
+  .btn-primary {
+    --bs-btn-bg: var(--accent); --bs-btn-border-color: var(--accent);
+    --bs-btn-hover-bg: #6a58e0; --bs-btn-hover-border-color: #6a58e0;
+    --bs-btn-active-bg: #5d4cd0; --bs-btn-active-border-color: #5d4cd0;
+  }
+  .btn-outline-secondary {
+    --bs-btn-color: var(--muted); --bs-btn-border-color: var(--border);
+    --bs-btn-hover-color: var(--text); --bs-btn-hover-bg: var(--surface2); --bs-btn-hover-border-color: var(--border-hover);
+    --bs-btn-active-color: var(--text); --bs-btn-active-bg: var(--surface2); --bs-btn-active-border-color: var(--border-hover);
+  }
+  .card {
+    --bs-card-bg: var(--surface); --bs-card-border-color: var(--border);
+    --bs-card-border-radius: 16px; --bs-card-inner-border-radius: 15px;
+  }
+  .nav-pills {
+    --bs-nav-pills-link-active-bg: var(--surface2);
+    --bs-nav-link-color: var(--muted);
+    --bs-nav-link-hover-color: var(--text);
+  }
+  .nav-pills .nav-link.active { box-shadow: inset 0 0 0 0.5px var(--border-hover); }
+  .form-control { background-color: var(--surface2); border-color: var(--border); border-radius: 10px; }
+  .form-control:focus { background-color: var(--surface2); border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-dim); }
+  .form-control::placeholder { color: var(--muted); }
+  .list-group {
+    --bs-list-group-bg: var(--surface); --bs-list-group-color: var(--text);
+    --bs-list-group-action-color: var(--text); --bs-list-group-action-hover-bg: var(--surface2);
+    --bs-list-group-action-hover-color: var(--text); --bs-list-group-border-color: var(--border);
+  }
+
+  /* ---------- Page ---------- */
+  body { min-height: 100vh; }
+  .page { position: relative; z-index: 1; max-width: 500px; }  /* Bootstrap's .container centers it; this caps the width */
+
+  .wordmark { font-family: 'Space Mono', monospace; font-size: 2rem; font-weight: 700; letter-spacing: -0.02em; color: var(--text); }
+  .wordmark span { color: var(--accent); }
+  .tagline { font-size: 0.8rem; color: var(--muted); letter-spacing: 0.12em; text-transform: uppercase; margin-top: 6px; }
+
+  /* ---------- Still custom: Bootstrap has no equivalent for these ---------- */
+  .bars { display: flex; gap: 5px; margin-bottom: 1.5rem; align-items: flex-end; height: 28px; }
+  .bar { flex: 1; border-radius: 4px; background: var(--surface2); border: 0.5px solid var(--border); transition: all 0.3s; }
+  .bar:nth-child(1) { height: 30%; }
+  .bar:nth-child(2) { height: 45%; }
+  .bar:nth-child(3) { height: 58%; }
+  .bar:nth-child(4) { height: 70%; }
+  .bar:nth-child(5) { height: 83%; }
+  .bar:nth-child(6) { height: 100%; }
+  .bar.wrong { background: var(--danger-dim); border-color: var(--danger); }
+  .bar.correct { background: var(--success-dim); border-color: var(--success); }
+
+  .waveform { display: flex; gap: 3px; align-items: center; height: 32px; }
+  .wave-bar { width: 3px; border-radius: 2px; background: var(--surface2); transition: background 0.2s; }
+  .wave-bar.lit { background: var(--accent); }
+  @keyframes pulse { 0%,100% { transform: scaleY(1); } 50% { transform: scaleY(1.8); } }
+  .wave-bar.animating { animation: pulse 0.6s ease-in-out infinite; }
+  .wave-bar:nth-child(2).animating { animation-delay: 0.1s; }
+  .wave-bar:nth-child(3).animating { animation-delay: 0.2s; }
+  .wave-bar:nth-child(4).animating { animation-delay: 0.05s; }
+  .wave-bar:nth-child(5).animating { animation-delay: 0.15s; }
+  .wave-bar:nth-child(6).animating { animation-delay: 0.25s; }
+  .wave-bar:nth-child(7).animating { animation-delay: 0.08s; }
+  .wave-bar:nth-child(8).animating { animation-delay: 0.18s; }
+
+  /* The round play button is a Bootstrap .btn; this just sets its size and centers the icon */
+  .play-btn { width: 60px; height: 60px; padding: 0; font-size: 1.2rem; display: flex; align-items: center; justify-content: center; }
+  .play-btn.playing { box-shadow: 0 0 0 4px var(--accent-glow); }
+  .clip-info { font-family: 'Space Mono', monospace; font-size: 0.72rem; color: var(--muted); letter-spacing: 0.05em; }
+
+  .guesses { margin-bottom: 1rem; }
+  .guess-entry {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 14px; border-radius: 8px; margin-bottom: 5px;
+    font-size: 0.85rem; border: 0.5px solid transparent;
+    animation: fadeIn 0.2s ease;
+  }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+  .guess-entry.wrong { background: var(--danger-dim); border-color: rgba(240,96,96,0.2); color: var(--danger); }
+  .guess-entry.skipped { background: var(--surface2); border-color: var(--border); color: var(--muted); }
+  .guess-entry.correct { background: var(--success-dim); border-color: rgba(62,207,142,0.2); color: var(--success); }
+  .guess-icon { font-family: 'Space Mono', monospace; font-size: 0.75rem; opacity: 0.7; flex-shrink: 0; }
+
+  /* The autocomplete box is a Bootstrap .list-group; these lines just float it under the input */
+  .dropdown-list { z-index: 100; max-height: 220px; overflow-y: auto; box-shadow: 0 8px 24px rgba(0,0,0,0.4); }
+  .dropdown-list:empty { display: none; }
+  .dd-item.hi { background: var(--surface2); }
+
+  .result-emoji { font-size: 2.5rem; margin-bottom: 0.75rem; }
+  .result-heading { font-family: 'Space Mono', monospace; font-size: 1.1rem; font-weight: 700; margin-bottom: 6px; }
+  .result-song { font-size: 0.95rem; color: var(--muted); margin-bottom: 0.5rem; line-height: 1.4; }
+  .result-song strong { color: var(--text); font-weight: 500; }
+  .result-score { font-family: 'Space Mono', monospace; font-size: 1.75rem; font-weight: 700; color: var(--accent); margin: 1rem 0; }
+  .result-score.fail { color: var(--danger); }
+
+  .endless-info { text-align: center; font-size: 0.78rem; color: var(--muted); font-family: 'Space Mono', monospace; letter-spacing: 0.04em; margin-bottom: 1rem; }
+
+  #yt-player { position: fixed; top: -9999px; left: -9999px; width: 1px; height: 1px; }
+
+  @media (max-width: 440px) {
+    .wordmark { font-size: 1.6rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- BOOTSTRAP: "container" centers the page and adds side padding. "px-3" = padding left/right,
+     "pb-5" = padding bottom. The number scales 0 (none) to 5 (biggest). -->
+<div class="page container px-3 pb-5">
+
+  <!-- "text-center" centers text. "pt-5 pb-4" = big padding on top, medium on bottom -->
+  <header class="text-center pt-5 pb-4">
+    <div class="wordmark">hear<span>dle</span></div>
+    <div class="tagline">guess the song from the intro</div>
+  </header>
+
+  <!-- BOOTSTRAP: "nav nav-pills nav-fill" makes the Daily/Endless tab bar. Whichever button has the
+       class "active" is highlighted, and your setMode() already moves that class around. -->
+  <ul class="nav nav-pills nav-fill p-1 mb-4 rounded-3 bg-body-secondary border">
+    <li class="nav-item"><button class="nav-link w-100 active" id="tab-daily" onclick="setMode('daily')">Daily</button></li>
+    <li class="nav-item"><button class="nav-link w-100" id="tab-endless" onclick="setMode('endless')">Endless</button></li>
+  </ul>
+
+  <div id="main">
+    <!-- BOOTSTRAP: "spinner-border" is the spinning loader; "text-primary" colors it with --bs-primary -->
+    <div class="text-center py-5">
+      <div class="spinner-border text-primary" role="status"></div>
+      <p class="small text-body-secondary mt-3">Loading playlist…</p>
+    </div>
+  </div>
+</div>
+
+<!-- YouTube player lives off-screen -->
+<div id="yt-player"></div>
+
+<script>
+const PLAYLIST_ID = 'PL6sgKhDpDh8pSQzUnC7QizTyUsXjEm1EF';
+const YT_API_KEY = 'AIzaSyB4QuoL1qBh2rFovYNvtiOZV4HWbqXxekw';
+const CLIP_DURATIONS = [1, 2, 4, 8, 16, 30];
+const WAVE_HEIGHTS = [8, 14, 20, 28, 22, 16, 24, 18];
+
+let tracks = [], currentTrack = null;
+let guessCount = 0, gameOver = false, mode = 'daily';
+let player = null, playerReady = false, clipTimer = null;
+let endlessQueue = [], endlessPlayed = 0;
+let filteredSongs = [], highlightIdx = -1;
+
+// ── BOOT: fetch all playlist tracks via Data API, then init player ──
+async function fetchAllTracks() {
+  const results = [];
+  let pageToken = '';
+  try {
+    do {
+      const url = `https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&maxResults=50&playlistId=${PLAYLIST_ID}&key=${YT_API_KEY}${pageToken ? '&pageToken=' + pageToken : ''}`;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error('API error ' + res.status);
+      const data = await res.json();
+      for (const item of data.items) {
+        const id = item.snippet?.resourceId?.videoId;
+        const title = item.snippet?.title;
+        if (id && title && title !== 'Deleted video' && title !== 'Private video') {
+          results.push({ id, title: cleanTitle(title), author: item.snippet?.videoOwnerChannelTitle || '' });
+        }
+      }
+      pageToken = data.nextPageToken || '';
+    } while (pageToken);
+  } catch(e) {
+    document.getElementById('main').innerHTML = `<p style="color:var(--danger);text-align:center;padding:2rem">Could not load playlist: ${e.message}</p>`;
+    return;
+  }
+
+  if (results.length === 0) {
+    document.getElementById('main').innerHTML = `<p style="color:var(--danger);text-align:center;padding:2rem">Playlist appears empty or private.</p>`;
+    return;
+  }
+
+  tracks = results;
+  resetEndlessQueue();
+
+  // Now init the YouTube iframe player
+  initYTPlayer();
+}
+
+function initYTPlayer() {
+  player = new YT.Player('yt-player', {
+    height: '1', width: '1',
+    playerVars: { autoplay: 0, controls: 0, listType: 'playlist', list: PLAYLIST_ID },
+    events: {
+      onReady: () => { playerReady = true; startGame(); },
+      onError: (e) => console.warn('YT error', e.data)
+    }
+  });
+}
+
+// ── YOUTUBE IFRAME API READY ──
+window.onYouTubeIframeAPIReady = function() {
+  fetchAllTracks();
+};
+
+function cleanTitle(raw) {
+  // Strip common YouTube suffixes like (Official Video), [HD], etc.
+  return raw
+    .replace(/\(official\s*(music\s*)?(video|audio|lyric[s]?|mv)\)/gi, '')
+    .replace(/\[official\s*(music\s*)?(video|audio|lyric[s]?|mv)\]/gi, '')
+    .replace(/\(lyrics?\s*(video)?\)/gi, '')
+    .replace(/\[lyrics?\s*(video)?\]/gi, '')
+    .replace(/\(audio\)/gi, '')
+    .replace(/\[audio\]/gi, '')
+    .replace(/\(hd\)/gi, '')
+    .replace(/\[hd\]/gi, '')
+    .replace(/\(4k\)/gi, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
+
+// Load YT API script
+const tag = document.createElement('script');
+tag.src = 'https://www.youtube.com/iframe_api';
+document.head.appendChild(tag);
+
+// ── MODE ──
+function setMode(m) {
+  mode = m;
+  document.getElementById('tab-daily').classList.toggle('active', m === 'daily');
+  document.getElementById('tab-endless').classList.toggle('active', m === 'endless');
+  if (tracks.length) startGame();
+}
+
+// ── DAILY ──
+function getDailySeed() {
+  const d = new Date();
+  return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+}
+function getDailyIndex() {
+  let h = getDailySeed();
+  h = ((h >> 16) ^ h) * 0x45d9f3b;
+  h = ((h >> 16) ^ h) * 0x45d9f3b;
+  h = (h >> 16) ^ h;
+  return Math.abs(h) % tracks.length;
+}
+function checkDailyDone() { return localStorage.getItem('heardle_daily_' + getDailySeed()) !== null; }
+function markDailyDone(won, g) { localStorage.setItem('heardle_daily_' + getDailySeed(), JSON.stringify({ won, guesses: g })); }
+
+// ── ENDLESS ──
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+function resetEndlessQueue() { endlessQueue = shuffle([...Array(tracks.length).keys()]); endlessPlayed = 0; }
+
+// ── START GAME ──
+function startGame() {
+  if (mode === 'daily') {
+    if (checkDailyDone()) {
+      const saved = JSON.parse(localStorage.getItem('heardle_daily_' + getDailySeed()));
+      // BOOTSTRAP: "card" + "card-body" make the boxed panel. "p-4" = padding, "text-body-secondary" = muted text.
+      document.getElementById('main').innerHTML = `
+        <div class="card text-center">
+          <div class="card-body p-4 text-body-secondary">
+            <div class="fs-2 mb-2">${saved.won ? '🎵' : '😔'}</div>
+            You already played today's song!<br>
+            ${saved.won ? `You got it in <strong class="text-body">${saved.guesses}/6</strong>.` : 'Better luck tomorrow.'}<br><br>
+            Come back tomorrow, or try <a href="#" class="fw-semibold" onclick="setMode('endless'); return false;">Endless mode</a>.
+          </div>
+        </div>`;
+      return;
+    }
+    currentTrack = tracks[getDailyIndex()];
+  } else {
+    if (endlessQueue.length === 0) resetEndlessQueue();
+    currentTrack = tracks[endlessQueue.shift()];
+    endlessPlayed++;
+  }
+
+  guessCount = 0; gameOver = false; filteredSongs = []; highlightIdx = -1;
+  document.getElementById('main').innerHTML = buildGameHTML();
+  renderBars();
+  loadVideo(currentTrack.id);
+  if (mode === 'endless') updateEndlessInfo();
+
+  document.getElementById('guess-input').addEventListener('input', filterSongs);
+  document.getElementById('guess-input').addEventListener('keydown', handleKey);
+  document.addEventListener('click', outsideClick);
+}
+
+function buildGameHTML() {
+  const waveHTML = WAVE_HEIGHTS.map(h => `<div class="wave-bar" style="height:${h}px"></div>`).join('');
+  // BOOTSTRAP notes:
+  //  d-flex = lay children out in a row (flex-column = stack them instead)
+  //  gap-2 = space between children, mb-3 = margin below, align-items-center = center across
+  //  btn btn-primary = solid purple button, btn btn-outline-secondary = outlined grey button
+  //  form-control = styled text input, rounded-circle = make the button a circle
+  return `
+    <div class="bars" id="bars"></div>
+    <div class="card mb-3">
+      <div class="card-body d-flex flex-column align-items-center gap-3 p-4">
+        <div class="waveform">${waveHTML}</div>
+        <button class="btn btn-primary rounded-circle play-btn" id="play-btn" onclick="playClip()">&#9654;</button>
+        <div class="clip-info" id="clip-info">tap to hear the intro</div>
+      </div>
+    </div>
+    <div class="guesses" id="guesses"></div>
+    <div id="guess-ui">
+      <div class="d-flex gap-2 mb-3">
+        <div class="guess-wrap position-relative flex-grow-1">
+          <input type="text" class="form-control" id="guess-input" placeholder="search for a song…" autocomplete="off" />
+          <div class="list-group dropdown-list position-absolute w-100 mt-1" id="dropdown"></div>
+        </div>
+        <button class="btn btn-outline-secondary" onclick="skipGuess()">Skip</button>
+        <button class="btn btn-primary" onclick="submitGuess()">Guess</button>
+      </div>
+    </div>
+    <div id="result-panel" style="display:none"></div>
+    <div class="endless-info" id="endless-info" style="display:none"></div>`;
+}
+
+function loadVideo(videoId) {
+  if (!playerReady || !player) return;
+  player.cueVideoById({ videoId, startSeconds: 0 });
+}
+
+// ── PLAYBACK ──
+function playClip() {
+  if (!playerReady || !player || gameOver) return;
+  if (clipTimer) { clearTimeout(clipTimer); clipTimer = null; }
+
+  const step = Math.min(guessCount, CLIP_DURATIONS.length - 1);
+  const dur = CLIP_DURATIONS[step] * 1000;
+  const btn = document.getElementById('play-btn');
+  const info = document.getElementById('clip-info');
+
+  btn.innerHTML = '&#9646;&#9646;'; btn.classList.add('playing');
+  info.textContent = `playing ${CLIP_DURATIONS[step]}s clip`;
+  setWaveAnim(true);
+
+  player.seekTo(0);
+  player.playVideo();
+
+  clipTimer = setTimeout(() => {
+    player.pauseVideo();
+    btn.innerHTML = '&#9654;'; btn.classList.remove('playing');
+    info.textContent = 'tap to replay';
+    setWaveAnim(false);
+  }, dur);
+}
+
+function setWaveAnim(on) {
+  document.querySelectorAll('.wave-bar').forEach(b => {
+    b.classList.toggle('animating', on);
+    b.classList.toggle('lit', on);
+  });
+}
+
+// ── BARS ──
+function renderBars() {
+  const el = document.getElementById('bars'); if (!el) return; el.innerHTML = '';
+  for (let i = 0; i < 6; i++) { const b = document.createElement('div'); b.className = 'bar'; b.id = 'bar-'+i; el.appendChild(b); }
+}
+function markBar(i, type) { const b = document.getElementById('bar-'+i); if (b) b.classList.add(type); }
+
+function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+// ── AUTOCOMPLETE ──
+function filterSongs() {
+  const q = document.getElementById('guess-input').value.toLowerCase().trim();
+  const dd = document.getElementById('dropdown');
+  if (!q) { dd.innerHTML = ''; filteredSongs = []; highlightIdx = -1; return; }
+  filteredSongs = tracks.filter(t => t.title.toLowerCase().includes(q)).slice(0, 8);
+  // BOOTSTRAP: each suggestion is a "list-group-item list-group-item-action" (a row that highlights on hover).
+  // "dd-item" is kept as an extra class so your handleKey() code can still find the rows.
+  dd.innerHTML = filteredSongs.map((t, i) =>
+    `<button type="button" class="list-group-item list-group-item-action dd-item" onclick="selectSong(${i})">${esc(t.title)}${t.author ? `<div class="small text-body-secondary">${esc(t.author)}</div>` : ''}</button>`
+  ).join('');
+  highlightIdx = -1;
+}
+
+function selectSong(i) {
+  const t = filteredSongs[i]; if (!t) return;
+  document.getElementById('guess-input').value = t.title;
+  document.getElementById('dropdown').innerHTML = '';
+  filteredSongs = [t]; highlightIdx = 0;
+}
+
+function handleKey(e) {
+  const items = document.querySelectorAll('.dd-item');
+  if (e.key === 'ArrowDown') {
+    highlightIdx = Math.min(highlightIdx+1, filteredSongs.length-1);
+    items.forEach((el,i) => el.classList.toggle('hi', i===highlightIdx));
+    if (filteredSongs[highlightIdx]) document.getElementById('guess-input').value = filteredSongs[highlightIdx].title;
+    e.preventDefault();
+  } else if (e.key === 'ArrowUp') {
+    highlightIdx = Math.max(highlightIdx-1, 0);
+    items.forEach((el,i) => el.classList.toggle('hi', i===highlightIdx));
+    e.preventDefault();
+  } else if (e.key === 'Enter') {
+    if (highlightIdx >= 0 && filteredSongs[highlightIdx]) selectSong(highlightIdx); else submitGuess();
+  } else if (e.key === 'Escape') { document.getElementById('dropdown').innerHTML = ''; }
+}
+
+function outsideClick(e) {
+  if (!e.target.closest('.guess-wrap')) { const dd = document.getElementById('dropdown'); if (dd) dd.innerHTML = ''; }
+}
+
+// ── GUESSING ──
+function addGuessEntry(text, type) {
+  const gl = document.getElementById('guesses'); if (!gl) return;
+  const icons = { wrong:'✗', skipped:'—', correct:'✓' };
+  const el = document.createElement('div'); el.className = 'guess-entry '+type;
+  el.innerHTML = `<span class="guess-icon">${icons[type]}</span>${esc(text)}`;
+  gl.appendChild(el);
+}
+
+function skipGuess() {
+  if (gameOver) return;
+  markBar(guessCount, 'wrong'); addGuessEntry('Skipped', 'skipped'); guessCount++;
+  document.getElementById('guess-input').value = ''; document.getElementById('dropdown').innerHTML = ''; filteredSongs = [];
+  if (guessCount >= 6) endGame(false);
+}
+
+function submitGuess() {
+  if (gameOver) return;
+  const input = document.getElementById('guess-input').value.trim(); if (!input) return;
+  const match = tracks.find(t => t.title.toLowerCase() === input.toLowerCase());
+  if (!match) {
+    const inp = document.getElementById('guess-input');
+    inp.style.borderColor = 'var(--danger)'; inp.style.boxShadow = '0 0 0 3px var(--danger-dim)';
+    setTimeout(() => { inp.style.borderColor=''; inp.style.boxShadow=''; }, 800); return;
+  }
+  if (match.id === currentTrack.id) {
+    markBar(guessCount, 'correct'); addGuessEntry(match.title, 'correct'); guessCount++; endGame(true);
+  } else {
+    markBar(guessCount, 'wrong'); addGuessEntry(match.title, 'wrong'); guessCount++;
+    document.getElementById('guess-input').value = ''; document.getElementById('dropdown').innerHTML = ''; filteredSongs = [];
+    if (guessCount >= 6) endGame(false);
+  }
+}
+
+// ── END GAME ──
+function endGame(won) {
+  gameOver = true;
+  if (clipTimer) { clearTimeout(clipTimer); clipTimer = null; }
+  document.getElementById('guess-ui').style.display = 'none';
+  document.removeEventListener('click', outsideClick);
+
+  const emoji = won ? ['🎯','🎵','🔥','🎶','✨'][Math.min(guessCount-1,4)] : '😔';
+  const scoreStr = Array.from({length:6},(_,i) =>
+    i < guessCount-1 ? '🟥' : i===guessCount-1&&won ? '🟩' : i<guessCount ? '🟥' : '⬛'
+  ).join('');
+  const shareText = `Heardle ${mode==='daily'?'Daily':'Endless'}\n${scoreStr}\n${currentTrack.title}`;
+
+  const rp = document.getElementById('result-panel');
+  rp.style.display = 'block';
+  // BOOTSTRAP: flex-fill makes the two buttons share the row equally; mt-3 = margin on top
+  rp.innerHTML = `
+    <div class="card text-center mb-3">
+      <div class="card-body p-4">
+        <div class="result-emoji">${emoji}</div>
+        <div class="result-heading">${won ? 'got it!' : 'better luck next time'}</div>
+        <div class="result-song">The song was <strong>${esc(currentTrack.title)}</strong></div>
+        <div class="result-score ${won?'':'fail'}">${won ? guessCount+' / 6' : '✗'}</div>
+        <div class="d-flex gap-2 mt-3">
+          <button class="btn btn-outline-secondary flex-fill" id="copy-btn" onclick="copyShare(this)">Copy result</button>
+          ${mode==='endless' ? '<button class="btn btn-primary flex-fill" onclick="nextEndless()">Next song →</button>' : ''}
+        </div>
+      </div>
+    </div>`;
+
+  document.getElementById('copy-btn')._shareText = shareText;
+
+  if (mode === 'daily') markDailyDone(won, guessCount);
+  if (mode === 'endless') updateEndlessInfo();
+
+  // Play full song on reveal
+  player.seekTo(0);
+  player.playVideo();
+  setWaveAnim(true);
+  const btn = document.getElementById('play-btn'); if (btn) { btn.innerHTML='&#9654;'; btn.classList.remove('playing'); }
+  const info = document.getElementById('clip-info'); if (info) info.textContent = 'full song playing…';
+}
+
+function copyShare(btn) {
+  const text = btn._shareText || '';
+  navigator.clipboard.writeText(text).then(() => {
+    btn.textContent = 'Copied!';
+    setTimeout(() => btn.textContent = 'Copy result', 2000);
+  });
+}
+
+function nextEndless() {
+  document.removeEventListener('click', outsideClick);
+  startGame();
+}
+
+function updateEndlessInfo() {
+  const el = document.getElementById('endless-info'); if (!el) return;
+  el.style.display = 'block';
+  el.textContent = `${endlessPlayed} played · ${endlessQueue.length} remaining`;
+}
+</script>
+</body>
+</html>
